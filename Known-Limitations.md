@@ -1,6 +1,6 @@
 # Known Limitations
 
-JavaWho is intentionally small. Most of these limits are choices we made to keep the compiler tractable for a course project, not bugs.
+JavaWho is intentionally small. Most of these limits are choices we made to keep the compiler simple for a course project.
 
 ## Structural
 
@@ -37,11 +37,9 @@ JavaWho is intentionally small. Most of these limits are choices we made to keep
 - **Field access only through `this`.** Inside a method, you must write `this.Field`. From outside the class, fields are not reachable at all — expose them through methods.
 - **No access modifiers.** There is no `public` / `private` / `protected`. The "all access goes through methods" rule above is what stands in for visibility.
 - **No interfaces or abstract classes.** Inheritance is single-parent class inheritance only.
-- **No method overloading.** A class has at most one method with a given name.
 - **No constructor overloading.** A class has exactly one `init`.
 
 ## Tooling
 
-- **No code generation yet.** Tokenizing, parsing, and type checking work end-to-end. The JavaScript backend is a work in progress on a separate branch — see [Code Generation](Code-Generation).
 - **No optimization pass.** This was an explicit non-goal listed in the original proposal.
 - **No standard library beyond `println`.**
