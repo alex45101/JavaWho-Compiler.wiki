@@ -141,9 +141,25 @@ method Greet() Void
 }
 ```
 
-## Assignment Path Checking
+## Uninitialized variable use
 
-Using a variable that is not guaranteed to be assigned.
+
+JavaWho checks that a local variable has been assigned before it is read:
+
+```
+Int x;
+println(x);  // rejected: x has been declared but never assigned
+```
+
+Assigning first makes it valid:
+
+```
+Int x;
+x = 5;
+println(x);
+```
+
+Using a variable that is not guaranteed to be assigne:
 
 ```
 method Bad(Int x) Void
@@ -158,7 +174,7 @@ method Bad(Int x) Void
 }
 ```
 
-Adding an else or assigning the variable before the `if` is okay.
+Adding an else or assigning the variable before the `if` is okay:
 
 ```
 //assignment with an else
@@ -192,21 +208,4 @@ method Good(Int x) Void
     println(y); //ok
 }
 
-```
-
-## Uninitialized variable use
-
-JavaWho checks that a local variable has been assigned before it is read:
-
-```
-Int x;
-println(x);  // rejected: x has been declared but never assigned
-```
-
-Assigning first makes it valid:
-
-```
-Int x;
-x = 5;
-println(x);
 ```
