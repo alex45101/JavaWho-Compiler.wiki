@@ -34,7 +34,6 @@ JavaWho is intentionally small. Most of these limits are choices we made to keep
 
 ## OOP
 
-- **Field access only through `this`.** Inside a method, you must write `this.Field`. From outside the class, fields are not reachable at all — expose them through methods.
 - **No access modifiers.** There is no `public` / `private` / `protected`. The "all access goes through methods" rule above is what stands in for visibility.
 - **No interfaces or abstract classes.** Inheritance is single-parent class inheritance only.
 - **No constructor overloading.** A class has exactly one `init`.
