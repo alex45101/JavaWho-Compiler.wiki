@@ -18,7 +18,6 @@ Here are the big parts that we took out:
 - **One comparison operator.** `<` only. `>`, `<=`, `>=` were left out because they reduce to `<` and add no new ideas.
 - **No logical operators.** No `&&`, `||`, or `!`. Boolean expressions are built out of comparisons and equality.
 - **No arrays, no generics, no statics.** None of these change how OOP works, and all of them add real implementation cost.
-- **Field access only through `this`.** Inside a method, fields are reached as `this.Name`, not as a bare `Name`.
 - **Classes live at the top of the program.** All `classdef`s come first, then the entry-point statements. There is no nesting and no forward-reference dance.
 
 The two pieces we *did* spend our complexity budget on are the things that make OOP non-trivial:
