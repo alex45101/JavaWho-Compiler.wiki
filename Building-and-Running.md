@@ -48,4 +48,4 @@ dotnet test
 
 ## Running a JavaWho program
 
-Today the compiler stops at type checking — there is no JavaScript output yet (see [Code Generation](Code-Generation)). The intended workflow is to load a `.txt` file from `CodeExamples/`, run it through `Tokenizer.Tokenize`, `Parser.Parse`, and `TypeChecker.Check`, and observe success or a thrown error. The `ConsolePlayground` project is the place to wire that up; in its current state on `master` it is a Hello World stub.
+Today the compiler stops at a half baked code gen. The intended workflow is to load a `.txt` file from `CodeExamples/`, run it through `Tokenizer.Tokenize`, `Parser.Parse`, and `TypeChecker.Check`, and observe success or a thrown error. The `ConsolePlayground` project is the place to test out different programs and *weird* cases.
