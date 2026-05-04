@@ -12,13 +12,13 @@ class Pet
 
     init(String name, Int age)
     {
-        this.Name = name;
-        this.Age = age;
+        Name = name;
+        Age = age;
     }
 
     method Info() Void
     {
-        println("Pet Name: " + this.Name + ", Age: " + this.Age);
+        println("Pet Name: " + Name + ", Age: " + Age);
     }
 }
 
@@ -43,20 +43,20 @@ class Cat extends Pet
     init(String name, Int age, Int lives)
     {
         super(name, age);
-        this.Lives = lives;
+        Lives = lives;
     }
 
     method LoseLives(Int livesToLose) Boolean
     {
         Int tempLives;
-        tempLives = this.Lives - livesToLose;
+        tempLives = Lives - livesToLose;
 
         if (tempLives < 0)
         {
             return false;
         }
 
-        this.Lives = tempLives;
+        Lives = tempLives;
         return true;
     }
 }
@@ -140,32 +140,6 @@ method Greet() Void
     return println(0);  // rejected: cannot use a Void call as a value
 }
 ```
-
-## Field access requires `this`
-
-This is the kind of program that *looks* like it should work but does not:
-
-```
-class Pet
-{
-    String Name;
-    Int Age;
-
-    init(String name, Int age)
-    {
-        this.Name = name;
-        this.Age = age;
-    }
-
-    method Info() Void
-    {
-        // Rejected: bare `Name` is treated as a variable, not a field.
-        println("Pet Name: " + Name + ", Age: " + Age);
-    }
-}
-```
-
-The fix is to write `this.Name` and `this.Age`. Field access on anything other than `this` (for example, `john.Name` from outside the class) is also not supported — fields are only reachable from inside the class through `this`. Anything you want callers to read has to go through a method.
 
 ## Uninitialized variable use
 
