@@ -141,6 +141,59 @@ method Greet() Void
 }
 ```
 
+## Assignment Path Checking
+
+Using a variable that is not guaranteed to be assigned.
+
+```
+method Bad(Int x) Void
+{
+    Int y;
+    if(x < 5)
+    {
+        y = 4;
+    }
+
+    println(y); //rejected: since y is not guaranteed to be assigned
+}
+```
+
+Adding an else or assigning the variable before the `if` is okay.
+
+```
+//assignment with an else
+method Good(Int x) Void
+{
+    Int y;
+    if(x < 5)
+    {
+        y = 4;
+    }
+    else
+    {
+        y = 2;
+    }
+
+    println(y); //ok
+}
+```
+```
+//assignment outside the if
+method Good(Int x) Void
+{
+    Int y;
+    y = 2;
+
+    if(x < 5)
+    {
+        y = 4;
+    }
+
+    println(y); //ok
+}
+
+```
+
 ## Uninitialized variable use
 
 JavaWho checks that a local variable has been assigned before it is read:
