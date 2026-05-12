@@ -2,7 +2,7 @@
 
 JavaWho is a small, Java-like, object-oriented language that compiles to JavaScript. It was built as a two-person course project to learn how object-oriented languages work in practice — specifically how classes, inheritance, type checking, and return-path analysis fit together inside a compiler.
 
-The compiler is written in C# (.NET 10) and currently runs through tokenization, parsing, and type checking. Code generation to JavaScript is a work in progress.
+The compiler is written in C# (.NET 10) and currently runs through tokenization, parsing, type checking, and code generation to JavaScript.
 
 ## Contents
 
@@ -45,19 +45,19 @@ To run the test suite, open Test Explorer and run the tests in `CompilerTests`.
 
 ### Option 2: .NET CLI
 
-From the repository root:
+To build (from /JavaWhoCompiler):
 
 ```
 dotnet build
 ```
 
-To run the playground:
+To run the playground (from repository root):
 
 ```
-dotnet run --project ConsolePlayground
+dotnet run --project ConsolePlayground -- [input-path] [output-path]
 ```
 
-To run the tests:
+To run the tests (from /CompilerTests):
 
 ```
 dotnet test
@@ -65,11 +65,16 @@ dotnet test
 
 ### Running a JavaWho program
 
-Today the compiler stops at a half baked code gen. The intended workflow is to load a `.txt` file from `CodeExamples/`, run it through `Tokenizer.Tokenize`, `Parser.Parse`, and `TypeChecker.Check`, and observe success or a thrown error. The `ConsolePlayground` project is the place to test out different programs and *weird* cases.
+The intended workflow is to load a `.txt` file from `CodeExamples/` or create one on your own, and run it through the ConsolePlayground to generate the JavaScript for the program. Once you have the JavaScript, you can use tools like [node](https://github.com/nodejs/node) or [bun](https://github.com/oven-sh/bun) to run your program as such:
 
-### Code generation status
+```
+# node
+node out.js
+# bun
+bun out.js
+```
 
-The JavaScript backend is being developed on a separate branch and is not yet on `master`. This section will be filled in once that work lands.
+The ConsolePlayground will run `Tokenizer.Tokenize`, `Parser.Parse`, `TypeChecker.Check`, CodeGenerator.Generate, and write the generated JavaScript to a file or throw an error.
 
 ---
 
@@ -106,6 +111,7 @@ Notes:
 - `init` is the constructor. Every class must declare one.
 - Method headers are `method Name(params) ReturnType`. The return type comes after the parameter list, not before the name.
 - Fields are declared at the top of the class with `Type Name;`.
+- All local fields must be assigned in the constructor.
 - Statements after the last class are the program's entry point.
 
 ### `this` and self-dispatch
@@ -140,6 +146,24 @@ c.Increment();
 ```
 
 There is no `this.Value` field syntax — fields are only accessible by name from inside the class. Outside, all field access goes through methods.
+
+Since all fields must be assigned in the constructor and there is no `this.Value` field syntax, shadowing a field name in a constructor is prohibited.
+
+```
+class Counter
+{
+    Int Value;
+
+    // shadowing a field in the constructor parameters is rejected
+    init(Int Value)
+    {
+        Value = 5;
+        
+        // shadowing inside the constructor body is also rejected
+        Int Value;
+    }
+}
+```
 
 ### Inheritance and `super`
 
@@ -176,6 +200,7 @@ sam.Info();
 
 Notes:
 - A subclass constructor calls `super(...)` to run the parent's `init`. The arguments are type-checked against the parent's constructor signature.
+- The `super` call must be first in the constructor body.
 - `Pet sam; sam = new Cat(...)` is allowed because `Cat` is a subtype of `Pet`. Calling `sam.Info()` dispatches normally.
 
 ### `super` arguments are checked
@@ -204,6 +229,90 @@ init(String name, Int age, Int lives)
     Lives = lives;
 }
 ```
+
+### Method overloading and shadowing
+
+```
+class Animal
+{
+    String name;
+    init(String _name)
+    {
+        name = _name;
+    }
+
+    method printName() Void
+    {
+        println("Name: " + name);
+    }
+
+    method printInfo() Void
+    {
+        this.printName();
+    }
+
+    // overloaded printInfo
+    method printInfo(String prefix) Void
+    {
+        println(prefix);
+        this.printInfo();
+    }
+}
+
+class Pet extends Animal
+{
+    String owner;
+    init(String _name, String _owner)
+    {
+        super(_name);
+        owner = _owner;
+    }
+
+    method printOwner() Void
+    {
+        println("Owner: " + owner);
+    }
+
+    // shadowed printInfo
+    method printInfo() Void
+    {
+        this.printName();
+        this.printOwner();
+    }
+}
+
+// Dog inherits methods
+class Dog extends Pet
+{
+    init(String _name, String _owner)
+    {
+        super(_name, _owner);
+    }
+}
+
+Dog d;
+d = new Dog("Coco", "Joe");
+d.printInfo("Information:");
+/* 
+prints out:
+    Information:
+    Name: Coco
+    Owner: Joe
+*/
+```
+
+Notes:
+- No explicit `override` keyword. To keep things simple, users are allowed to shadow inherited methods rather than needing to explicitly override them.
+- When shadowing a method, the return type must be the same or a subtype of the original return type. This allows type guarantees when using methods while subtyping. For example:
+
+```
+Animal cat;
+cat = new Cat();
+
+Animal friend;
+friend = cat.makeFriend();
+```
+- Imagine `Animal` and `Cat` have a `makeFriend` method. Since `cat` is an `Animal` instance, we need to guarantee that `Cat`'s implementation of `makeFriend` returns an `Animal` or a subtype of `Animal`.
 
 ### Loops, `break`, and string concatenation
 
@@ -262,6 +371,28 @@ method Good(Int x) Int
         return 0;
     }
     return x;
+}
+```
+
+Boolean conditional guards are also checked:
+
+```
+method Good(Int x) Int
+{
+    if (true)
+    {
+        // this code path is always hit
+        return 0;
+    }
+}
+
+method Bad(Int x) Int
+{
+    if (false)
+    {
+        // this code path is never hit, rejected
+        return 0;
+    }
 }
 ```
 
@@ -376,6 +507,126 @@ method Good(Int x) Void
 
 ---
 
+## Code Generation
+
+To allow for certain features and avoid JavaScript issues, there are some notable annotations that needed to be made that effect how JavaWho code is translated into JavaScript.
+
+### Field and Class Names
+
+One major restriction of our language is the lack of `this.Value` syntax. Since JavaScript has this feature, we wanted to ensure that we were using it in order to be more explicit in our code generation. Here is an example of this in practice:
+
+JavaWho input:
+```
+class Pet
+{
+    String Name;
+
+    init(String name)
+    {
+        Name = name;
+    }
+}
+```
+
+JavaScript output:
+```js
+class _Pet {
+    _Name;
+    constructor(_name) {
+        this._Name = _name;
+    }
+}
+```
+
+As you can see, `this.` is prepended on any instance field. 
+
+Clearly, though, another major change we make to inputted JavaWho code is the `_` prefix on class names, fields, variables, and parameters. This is in place to prevent collisions with JavaScript keywords such as `let` and also generated method names, which we'll get into next. This allows a user to do the following:
+
+JavaWho input:
+```
+// let is a JavaScript keyword
+Int let;
+let = 5;
+```
+
+JavaScript output:
+```js
+let _let;
+_let = 5;
+```
+
+### Method Names
+
+In order to allow for method overloading and overriding in a dynamically typed language like JavaScript, we needed to annotate method names and method calls during type checking to ensure JavaScript would use the correct method. Here is an example:
+
+JavaWho input:
+```
+class Value
+{
+    Int Val;
+
+    init(Int val)
+    { 
+        Val = val;
+    }
+
+    method add(Int other) Void
+    {
+        Val = Val + other;
+    }
+
+    method add(Int left, Int right) Void
+    {
+        Val = left + right;
+    }
+}
+```
+
+JavaScript output:
+```js
+class _Value {
+    _Val;
+    constructor(_val) {
+        this._Val = _val;
+    }
+    Int_add_Void(_other) {
+        this._Val = this._Val + _other;
+    }
+    Int_Int_add_Void(_left, _right) {
+        this._Val = _left + _right;
+    }
+}
+```
+
+Given method names are transformed as such:
+- Prepend original name with `_` separated parameter types.
+  - If parameter list is empty, prepend with `Empty_`.
+- Append previous step with `_` then the return type.
+
+Method calls are transformed in the same manner since JavaWho's type checker retrieves the exact method signature a method call is referencing.
+
+### `String` and `println`
+
+JavaWho translates `println` statements into JavaScript's `console.log`. While this works perfectly in most scenarios, a not ideal output is printed when using a JavaScript `String` object rather than a string literal in a `console.log`, as JavaScript prints out the object information rather than the expected string. To avoid this, JavaWho wraps the expression argument within the `console.log` call in a `.toString()` call. For example:
+
+JavaWho input:
+```
+String s;
+s = new String("Hello, World!");
+
+// we expect this to print "Hello, World!"
+println(s);
+```
+
+JavaScript output:
+```js
+let _s;
+_s = new String("Hello, World!");
+console.log((_s).toString());
+```
+
+---
+
 ## Language Design
 
 ### Why this language?
@@ -402,6 +653,7 @@ The two pieces we *did* spend our complexity budget on are the things that make 
 
 1. **A type checker that understands subtyping.** A `Cat` can be assigned to an `Animal` variable, a method can be called on a base-class type and dispatch correctly, and `super(...)` arguments are checked against the parent's constructor.
 2. **Return-path analysis.** A method declared as returning a non-`Void` type must return on every path. The checker walks `if`/`else` and block structure to confirm this, and it also rejects using a `Void` call as a value.
+3. **Assign-path analysis.** In a similar fashion to return-path analysis, variable assignment is checked to ensure that unassigned variables are not used in an expression. A walk through code paths allows the type-checker to understand when a variable is guaranteed to be assigned at different points in a block of code.
 
 ### What is JavaWho realistic for?
 
@@ -458,11 +710,14 @@ JavaWho is intentionally small. Most of these limits are choices we made to keep
 - **No access modifiers.** There is no `public` / `private` / `protected`. The "all access goes through methods" rule above is what stands in for visibility.
 - **No interfaces or abstract classes.** Inheritance is single-parent class inheritance only.
 - **No constructor overloading.** A class has exactly one `init`.
+- **All local fields must be assigned in a constructor.** To ensure fields are assigned, each class must assign its local fields in its constructor.
+- **No `this.` method calls in constructors.** To avoid complex assignment checks, `this.` method calls are prohibited within constructors.
 
 ### Tooling
 
 - **No optimization pass.** This was an explicit non-goal listed in the original proposal.
 - **No standard library beyond `println`.**
+- **No warnings, only errors.** Certain detections such as unreachable code may be better off as a warning, but at the moment the compiler can only return errors.
 
 ---
 
@@ -472,7 +727,7 @@ JavaWho is intentionally small. Most of these limits are choices we made to keep
 
 If we started over, the biggest change would be the structure of the type checker. The current one works, but adding a new feature — a new statement, a new type rule, a new operator — means touching several places and re-reasoning about cases each time. We would design the next version around something easier to extend: clearer separation between expression typing, statement checking, and environment tracking, and a single place to add a new node's rule rather than several.
 
-This was the part of the project that grew the fastest. The type checker is around 1,300 lines and the parser is around 800. As the language got more interesting (subtyping, `super` calls, return-path analysis, void-as-value checks), the cost of every new addition kept climbing.
+This was the part of the project that grew the fastest. The type checker is around 1,700 lines and the parser is around 800. As the language got more interesting (subtyping, `super` calls, return-path analysis, assignment analysis, void-as-value checks), the cost of every new addition kept climbing.
 
 ### Need to do more rigorous testing before saying it's done
 
