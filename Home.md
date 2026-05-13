@@ -203,6 +203,9 @@ Notes:
 - A subclass constructor calls `super(...)` to run the parent's `init`. The arguments are type-checked against the parent's constructor signature.
 - The `super` call must be first in the constructor body.
 - `Pet sam; sam = new Cat(...)` is allowed because `Cat` is a subtype of `Pet`. Calling `sam.Info()` dispatches normally.
+- A class can extend from JavaWho's built-in types `String` and `Object`.
+  - By default, a class without `extends` will extend from `Object`.
+
 
 ### `super` arguments are checked
 
@@ -436,7 +439,9 @@ if (p == c)        // rejected: Pet and Car are unrelated types
 }
 ```
 
-`Cat == Pet` is allowed because the two types share a hierarchy.
+`Cat == Pet` is allowed because the two types share a hierarchy (given `Cat` is a subtype of `Pet`).
+
+Notably, every type's hierarchy will eventually lead back to `Object`. However, this does not mean that all types share a hierarchy. Two types only share a hierarchy when one is a subtype of the other.
 
 ### Uninitialized variable use
 
