@@ -517,7 +517,7 @@ method Good(Int x) Void
 
 To allow for certain features and avoid JavaScript issues, there are some notable annotations that needed to be made that effect how JavaWho code is translated into JavaScript.
 
-### Field and class Names
+### Field and class names
 
 One major restriction of JavaWho is the lack of `this.Value` syntax. Since JavaScript has this feature, JavaWho generates `this.Value` field access in order to be more explicit in its code generation. Here is an example of this in practice:
 
