@@ -8,6 +8,7 @@ The compiler is written in C# (.NET 10) and currently runs through tokenization,
 
 - [Building and Running](#building-and-running)
 - [Syntax and Examples](#syntax-and-examples)
+- [Code Generation Notes](#code-generation-notes)
 - [Language Design](#language-design)
 - [Known Limitations](#known-limitations)
 - [Lessons Learned](#lessons-learned)
@@ -312,7 +313,7 @@ cat = new Cat();
 Animal friend;
 friend = cat.makeFriend();
 ```
-- Imagine `Animal` and `Cat` have a `makeFriend` method. Since `cat` is an `Animal` instance, we need to guarantee that `Cat`'s implementation of `makeFriend` returns an `Animal` or a subtype of `Animal`.
+- Imagine `Animal` and `Cat` have a `makeFriend` method. Since `cat` is an `Animal` instance, it needs to be guaranteed that `Cat`'s implementation of `makeFriend` returns an `Animal` or a subtype of `Animal`.
 
 ### Loops, `break`, and string concatenation
 
@@ -507,13 +508,13 @@ method Good(Int x) Void
 
 ---
 
-## Code Generation
+## Code Generation Notes
 
 To allow for certain features and avoid JavaScript issues, there are some notable annotations that needed to be made that effect how JavaWho code is translated into JavaScript.
 
-### Field and Class Names
+### Field and class Names
 
-One major restriction of our language is the lack of `this.Value` syntax. Since JavaScript has this feature, we wanted to ensure that we were using it in order to be more explicit in our code generation. Here is an example of this in practice:
+One major restriction of JavaWho is the lack of `this.Value` syntax. Since JavaScript has this feature, JavaWho generates `this.Value` field access in order to be more explicit in its code generation. Here is an example of this in practice:
 
 JavaWho input:
 ```
@@ -540,7 +541,7 @@ class _Pet {
 
 As you can see, `this.` is prepended on any instance field. 
 
-Clearly, though, another major change we make to inputted JavaWho code is the `_` prefix on class names, fields, variables, and parameters. This is in place to prevent collisions with JavaScript keywords such as `let` and also generated method names, which we'll get into next. This allows a user to do the following:
+Clearly, though, another major change that is made to inputted JavaWho code is the `_` prefix on class names, fields, variables, and parameters. This is in place to prevent collisions with JavaScript keywords such as `let` and also generated method names, which we'll get into next. This allows a user to do the following:
 
 JavaWho input:
 ```
@@ -555,9 +556,9 @@ let _let;
 _let = 5;
 ```
 
-### Method Names
+### Method names
 
-In order to allow for method overloading and overriding in a dynamically typed language like JavaScript, we needed to annotate method names and method calls during type checking to ensure JavaScript would use the correct method. Here is an example:
+In order to allow for method overloading and overriding in a dynamically typed language like JavaScript, JavaWho annotates method names and method calls during type checking to ensure JavaScript uses the correct methods. Here is an example:
 
 JavaWho input:
 ```
