@@ -75,7 +75,7 @@ node out.js
 bun out.js
 ```
 
-The ConsolePlayground will run `Tokenizer.Tokenize`, `Parser.Parse`, `TypeChecker.Check`, CodeGenerator.Generate, and write the generated JavaScript to a file or throw an error.
+The ConsolePlayground will run `Tokenizer.Tokenize`, `Parser.Parse`, `TypeChecker.Check`, `CodeGenerator.Generate`, and write the generated JavaScript to a file or throw an error.
 
 ---
 
